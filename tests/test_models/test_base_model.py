@@ -29,6 +29,10 @@ class TestBaseModel(unittest.TestCase):
         self.assertIsInstance(self.model.created_at, datetime)
         self.assertIsInstance(self.model.updated_at, datetime)
 
+    def test_updated_at_after_created_at(self):
+        """Tests that updated_at is after created_at on init."""
+        self.assertGreater(self.model.updated_at, self.model.created_at)
+
     def test_str(self):
         """Tests the string representation format."""
         expected = "[BaseModel] ({}) {}".format(
@@ -37,10 +41,10 @@ class TestBaseModel(unittest.TestCase):
         self.assertEqual(str(self.model), expected)
 
     def test_save_updates_updated_at(self):
-        """Tests that save() updates updated_at."""
+        """Tests that save() strictly updates updated_at."""
         old_updated = self.model.updated_at
         self.model.save()
-        self.assertGreaterEqual(self.model.updated_at, old_updated)
+        self.assertGreater(self.model.updated_at, old_updated)
 
     def test_to_dict(self):
         """Tests that to_dict returns proper keys and ISO formats."""

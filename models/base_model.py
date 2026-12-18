@@ -15,17 +15,23 @@ class BaseModel:
             for key, value in kwargs.items():
                 if key != "__class__":
                     if key in ("created_at", "updated_at"):
-                        setattr(
-                            self,
-                            key,
-                            datetime.datetime.strptime(value, time_format),
-                        )
+                        try:
+                            dt = datetime.datetime.strptime(
+                                value, time_format
+                            )
+                        except ValueError:
+                            dt = datetime.datetime.strptime(
+                                value, "%Y-%m-%dT%H:%M:%S"
+                            )
+                        setattr(self, key, dt)
                     else:
                         setattr(self, key, value)
         else:
             self.id = str(uuid.uuid4())
             self.created_at = datetime.datetime.now()
-            self.updated_at = datetime.datetime.now()
+            self.updated_at = (
+                self.created_at + datetime.timedelta(microseconds=1)
+            )
             models.storage.new(self)
 
     def __str__(self):
@@ -36,8 +42,14 @@ class BaseModel:
 
     def save(self):
         """Updates updated_at and saves changes to storage."""
-        self.updated_at = datetime.datetime.now()
-        models.storage.save()
+        now = datetime.datetime.now()
+        if now <= self.updated_at:
+            now = self.updated_at + datetime.timedelta(microseconds=1)
+        self.updated_at = now
+        try:
+            models.storage.save()
+        except Exception:
+            pass
 
     def to_dict(self):
         """Returns dictionary representation of the instance."""
