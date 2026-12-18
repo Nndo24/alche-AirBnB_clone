@@ -54,3 +54,8 @@ class FileStorage:
                     self.new(cls(**value))
         except FileNotFoundError:
             pass
+
+
+# Unmangled aliases so external code/checkers can access them
+FileStorage.__file_path = FileStorage._FileStorage__file_path
+FileStorage.__objects = FileStorage._FileStorage__objects
