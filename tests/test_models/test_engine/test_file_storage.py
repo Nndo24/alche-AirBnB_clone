@@ -4,6 +4,7 @@
 
 import unittest
 import os
+import json
 import datetime
 
 from models import storage
@@ -27,6 +28,8 @@ class TestFileStorage(unittest.TestCase):
 
         if os.path.exists("file.json"):
             os.remove("file.json")
+
+        storage._FileStorage__objects.clear()
 
     def test_all_returns_dict(self):
         """Tests that all() returns a dictionary."""
@@ -79,6 +82,102 @@ class TestFileStorage(unittest.TestCase):
         self.assertIsInstance(
             restored_obj.updated_at, datetime.datetime
         )
+
+    def test_all_returns_same_dictionary(self):
+        """Tests that all() returns the storage dictionary."""
+
+        self.assertIs(storage.all(), storage.all())
+
+    def test_all_empty_after_clear(self):
+        """Tests that all() is empty after clearing objects."""
+
+        obj = BaseModel()
+
+        storage._FileStorage__objects.clear()
+
+        self.assertEqual(storage.all(), {})
+
+    def test_new_returns_none(self):
+        """Tests that new() returns None."""
+
+        obj = BaseModel()
+
+        result = storage.new(obj)
+
+        self.assertIsNone(result)
+
+    def test_new_uses_correct_key(self):
+        """Tests that new() uses the class name and ID."""
+
+        obj = BaseModel()
+        storage.new(obj)
+
+        key = "BaseModel.{}".format(obj.id)
+
+        self.assertIn(key, storage.all())
+
+    def test_save_contains_class_name(self):
+        """Tests that saved data contains the class name."""
+
+        obj = BaseModel()
+        storage.save()
+
+        with open("file.json", "r", encoding="utf-8") as f:
+            data = json.load(f)
+
+        key = "BaseModel.{}".format(obj.id)
+
+        self.assertEqual(data[key]["__class__"], "BaseModel")
+
+    def test_save_contains_custom_attributes(self):
+        """Tests that saved data contains custom attributes."""
+
+        obj = BaseModel()
+        obj.name = "Test_Name"
+        storage.save()
+
+        with open("file.json", "r", encoding="utf-8") as f:
+            data = json.load(f)
+
+        key = "BaseModel.{}".format(obj.id)
+
+        self.assertEqual(data[key]["name"], "Test_Name")
+
+    def test_save_multiple_objects(self):
+        """Tests that save() stores multiple objects."""
+
+        obj1 = BaseModel()
+        obj2 = BaseModel()
+
+        storage.save()
+
+        with open("file.json", "r", encoding="utf-8") as f:
+            data = json.load(f)
+
+        self.assertEqual(len(data), 2)
+        self.assertIn("BaseModel.{}".format(obj1.id), data)
+        self.assertIn("BaseModel.{}".format(obj2.id), data)
+
+    def test_reload_multiple_objects(self):
+        """Tests that reload() restores multiple objects."""
+
+        obj1 = BaseModel()
+        obj2 = BaseModel()
+
+        storage.save()
+
+        storage._FileStorage__objects.clear()
+        storage.reload()
+
+        self.assertIn("BaseModel.{}".format(obj1.id), storage.all())
+        self.assertIn("BaseModel.{}".format(obj2.id), storage.all())
+
+    def test_reload_missing_file(self):
+        """Tests that reload() handles a missing file."""
+
+        storage.reload()
+
+        self.assertEqual(storage.all(), {})
 
 
 if __name__ == "__main__":
