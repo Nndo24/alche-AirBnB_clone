@@ -1,6 +1,8 @@
 #!/usr/bin/python3
 """Defines the FileStorage class for JSON serialization."""
+
 import json
+
 from models.base_model import BaseModel
 from models.user import User
 from models.state import State
@@ -18,19 +20,21 @@ class FileStorage:
 
     def all(self):
         """Returns the dictionary __objects."""
-        return FileStorage.__objects
+        return self.__objects
 
     def new(self, obj):
         """Sets obj in __objects with key <class name>.id."""
         key = "{}.{}".format(obj.__class__.__name__, obj.id)
-        FileStorage.__objects[key] = obj
+        self.__objects[key] = obj
 
     def save(self):
         """Serializes __objects to the JSON file."""
         serialized = {}
-        for key, obj in FileStorage.__objects.items():
+
+        for key, obj in self.__objects.items():
             serialized[key] = obj.to_dict()
-        with open(FileStorage.__file_path, "w", encoding="utf-8") as f:
+
+        with open(self.__file_path, "w", encoding="utf-8") as f:
             json.dump(serialized, f)
 
     def reload(self):
@@ -44,13 +48,17 @@ class FileStorage:
             "Place": Place,
             "Review": Review
         }
+
         try:
-            with open(FileStorage.__file_path, "r", encoding="utf-8") as f:
+            with open(self.__file_path, "r", encoding="utf-8") as f:
                 obj_dict = json.load(f)
+
             for key, value in obj_dict.items():
                 cls_name = value.get("__class__")
                 cls = classes.get(cls_name)
+
                 if cls:
                     self.new(cls(**value))
+
         except FileNotFoundError:
             pass
