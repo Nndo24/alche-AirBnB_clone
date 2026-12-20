@@ -1,31 +1,22 @@
 #!/usr/bin/python3
 """Defines the BaseModel class for all AirBnB objects."""
+
 import uuid
 import datetime
 import models
 
 
 class BaseModel:
-    """Represents the base model for all AirBnB objects."""
+    """Represents the BaseModel class for all AirBnB objects."""
 
     def __init__(self, *args, **kwargs):
         """Initializes a BaseModel instance."""
         if kwargs:
-            time_format = "%Y-%m-%dT%H:%M:%S.%f"
             for key, value in kwargs.items():
                 if key != "__class__":
                     if key in ("created_at", "updated_at"):
-                        try:
-                            dt = datetime.datetime.strptime(
-                                value, time_format
-                            )
-                        except ValueError:
-                            dt = datetime.datetime.strptime(
-                                value, "%Y-%m-%dT%H:%M:%S"
-                            )
-                        setattr(self, key, dt)
-                    else:
-                        setattr(self, key, value)
+                        value = datetime.datetime.fromisoformat(value)
+                    setattr(self, key, value)
         else:
             self.id = str(uuid.uuid4())
             self.created_at = datetime.datetime.now()
@@ -46,10 +37,7 @@ class BaseModel:
         if now <= self.updated_at:
             now = self.updated_at + datetime.timedelta(microseconds=1)
         self.updated_at = now
-        try:
-            models.storage.save()
-        except Exception:
-            pass
+        models.storage.save()
 
     def to_dict(self):
         """Returns dictionary representation of the instance."""
