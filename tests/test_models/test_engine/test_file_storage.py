@@ -9,7 +9,8 @@ import datetime
 
 from models import storage
 from models.base_model import BaseModel
-
+from models.state import State
+from models.engine.file_storage import FileStorage
 
 class TestFileStorage(unittest.TestCase):
 
@@ -179,6 +180,16 @@ class TestFileStorage(unittest.TestCase):
 
         self.assertEqual(storage.all(), {})
 
+    def test_delete(self):
+        """Test that delete removes an object from storage"""
+        storage = FileStorage()
+        obj = State()
+        storage.new(obj)
+        key = "State." + obj.id
+        self.assertIn(key, storage.all())
+        storage.delete(obj)
+        self.assertNotIn(key, storage.all())
+        storage.delete(None)
 
 if __name__ == "__main__":
     unittest.main()
