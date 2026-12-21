@@ -20,7 +20,7 @@ class TestAmenity(unittest.TestCase):
     def test_name_attribute(self):
         """Test default name attribute."""
         a = Amenity()
-        self.assertEqual(a.name, "")
+        self.assertIsNone(a.name)
 
     def test_set_name(self):
         """Test setting name attribute."""

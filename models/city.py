@@ -1,10 +1,17 @@
 #!/usr/bin/python3
-"""Defines the City class."""
-from models.base_model import BaseModel
+"""City module for the HBNB project"""
+from os import getenv
+from sqlalchemy import Column, String, ForeignKey
+from sqlalchemy.orm import relationship
+from models.base_model import BaseModel, Base
 
 
-class City(BaseModel):
-    """Represents a city in the AirBnB clone."""
+class City(BaseModel, Base):
+    """City class: a city that belongs to a state"""
+    __tablename__ = 'cities'
+    name = Column(String(128), nullable=False)
+    state_id = Column(String(60), ForeignKey('states.id'), nullable=False)
 
-    state_id = ""
-    name = ""
+    if getenv('HBNB_TYPE_STORAGE') == 'db':
+        places = relationship('Place', backref='cities',
+                              cascade='all, delete')

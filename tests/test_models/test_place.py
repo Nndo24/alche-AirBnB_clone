@@ -20,17 +20,22 @@ class TestPlace(unittest.TestCase):
     def test_attributes(self):
         """Test default attributes."""
         p = Place()
-        self.assertEqual(p.city_id, "")
-        self.assertEqual(p.user_id, "")
-        self.assertEqual(p.name, "")
-        self.assertEqual(p.description, "")
-        self.assertEqual(p.number_rooms, 0)
-        self.assertEqual(p.number_bathrooms, 0)
-        self.assertEqual(p.max_guest, 0)
-        self.assertEqual(p.price_by_night, 0)
-        self.assertEqual(p.latitude, 0.0)
-        self.assertEqual(p.longitude, 0.0)
-        self.assertEqual(p.amenity_ids, [])
+        self.assertIsNone(p.city_id)
+        self.assertIsNone(p.user_id)
+        self.assertIsNone(p.name)
+        self.assertIsNone(p.description)
+        self.assertIsNone(p.number_rooms)
+        self.assertIsNone(p.number_bathrooms)
+        self.assertIsNone(p.max_guest)
+        self.assertIsNone(p.price_by_night)
+        self.assertIsNone(p.latitude)
+        self.assertIsNone(p.longitude)
+
+    @unittest.skipIf(os.getenv("HBNB_TYPE_STORAGE") == "db",
+                     "amenity_ids is only used with FileStorage")
+    def test_amenity_ids_default(self):
+        """Test amenity_ids is an empty list with FileStorage."""
+        self.assertEqual(Place().amenity_ids, [])
 
     def test_set_attributes(self):
         """Test setting attributes."""

@@ -20,10 +20,10 @@ class TestUser(unittest.TestCase):
     def test_attributes(self):
         """Test default attributes."""
         u = User()
-        self.assertEqual(u.email, "")
-        self.assertEqual(u.password, "")
-        self.assertEqual(u.first_name, "")
-        self.assertEqual(u.last_name, "")
+        self.assertIsNone(u.email)
+        self.assertIsNone(u.password)
+        self.assertIsNone(u.first_name)
+        self.assertIsNone(u.last_name)
 
     def test_set_attributes(self):
         """Test setting attributes."""
