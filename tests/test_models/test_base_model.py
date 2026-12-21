@@ -51,6 +51,20 @@ class TestBaseModel(unittest.TestCase):
         self.assertGreaterEqual(self.model.updated_at,
                                 self.model.created_at)
 
+    def test_to_dict_has_no_sa_instance_state(self):
+        """Tests that to_dict never contains _sa_instance_state."""
+        self.assertNotIn("_sa_instance_state", self.model.to_dict())
+
+    def test_kwargs_set_attributes(self):
+        """Tests that kwargs become instance attributes."""
+        model = BaseModel(name="California")
+        self.assertEqual(model.name, "California")
+
+    def test_kwargs_created_at_string(self):
+        """Tests that a created_at string is turned into a datetime."""
+        model = BaseModel(created_at="2026-12-21T10:00:00.123456")
+        self.assertIsInstance(model.created_at, datetime)
+
     def test_str(self):
         """Tests the string representation format."""
 
@@ -60,6 +74,8 @@ class TestBaseModel(unittest.TestCase):
 
         self.assertEqual(str(self.model), expected)
 
+    @unittest.skipIf(os.getenv("HBNB_TYPE_STORAGE") == "db",
+                     "BaseModel is not mapped to a table in db mode")
     def test_save_updates_updated_at(self):
         """Tests that save() updates updated_at."""
 
@@ -69,6 +85,8 @@ class TestBaseModel(unittest.TestCase):
 
         self.assertGreater(self.model.updated_at, old_updated)
 
+    @unittest.skipIf(os.getenv("HBNB_TYPE_STORAGE") == "db",
+                     "BaseModel is not mapped to a table in db mode")
     def test_save_returns_none(self):
         """Tests that save() returns None."""
 
