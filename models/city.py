@@ -1,10 +1,11 @@
 #!/usr/bin/python3
-"""Defines the City class."""
-from models.base_model import BaseModel
+"""City module for the HBNB project"""
+from sqlalchemy import Column, String, ForeignKey
+from models.base_model import BaseModel, Base
 
 
-class City(BaseModel):
-    """Represents a city in the AirBnB clone."""
-
-    state_id = ""
-    name = ""
+class City(BaseModel, Base):
+    """City class: a city that belongs to a state"""
+    __tablename__ = 'cities'
+    name = Column(String(128), nullable=False)
+    state_id = Column(String(60), ForeignKey('states.id'), nullable=False)

@@ -1,171 +1,344 @@
 #!/usr/bin/python3
-"""Command interpreter for the AirBnB clone."""
-
+""" Console Module """
 import cmd
-import shlex
-
+import re
+import sys
+from models.base_model import BaseModel
 from models import storage
-from models import BaseModel, User, State, City
-from models import Amenity, Place, Review
+from models.user import User
+from models.place import Place
+from models.state import State
+from models.city import City
+from models.amenity import Amenity
+from models.review import Review
 
 
 class HBNBCommand(cmd.Cmd):
-    """Command interpreter class."""
+    """ Contains the functionality for the HBNB console"""
 
-    prompt = "(hbnb) "
+    # determines prompt for interactive/non-interactive modes
+    prompt = '(hbnb) ' if sys.__stdin__.isatty() else ''
 
     classes = {
-        "BaseModel": BaseModel,
-        "User": User,
-        "State": State,
-        "City": City,
-        "Amenity": Amenity,
-        "Place": Place,
-        "Review": Review
-    }
+               'BaseModel': BaseModel, 'User': User, 'Place': Place,
+               'State': State, 'City': City, 'Amenity': Amenity,
+               'Review': Review
+              }
+    dot_cmds = ['all', 'count', 'show', 'destroy', 'update']
+    types = {
+             'number_rooms': int, 'number_bathrooms': int,
+             'max_guest': int, 'price_by_night': int,
+             'latitude': float, 'longitude': float
+            }
 
-    def do_quit(self, arg):
-        """Quit command to exit the program."""
-        return True
+    def preloop(self):
+        """Prints if isatty is false"""
+        if not sys.__stdin__.isatty():
+            print('(hbnb)')
+
+    def precmd(self, line):
+        """Reformat command line for advanced command syntax.
+
+        Usage: <class name>.<command>([<id> [<*args> or <**kwargs>]])
+        (Brackets denote optional fields in usage example.)
+        """
+        _cmd = _cls = _id = _args = ''  # initialize line elements
+
+        # scan for general formatting - i.e '.', '(', ')'
+        if not ('.' in line and '(' in line and ')' in line):
+            return line
+
+        try:  # parse line left to right
+            pline = line[:]  # parsed line
+
+            # isolate <class name>
+            _cls = pline[:pline.find('.')]
+
+            # isolate and validate <command>
+            _cmd = pline[pline.find('.') + 1:pline.find('(')]
+            if _cmd not in HBNBCommand.dot_cmds:
+                raise Exception
+
+            # if parantheses contain arguments, parse them
+            pline = pline[pline.find('(') + 1:pline.find(')')]
+            if pline:
+                # partition args: (<id>, [<delim>], [<*args>])
+                pline = pline.partition(', ')  # pline convert to tuple
+
+                # isolate _id, stripping quotes
+                _id = pline[0].replace('\"', '')
+
+                # if arguments exist beyond _id
+                pline = pline[2].strip()  # pline is now str
+                if pline:
+                    # check for *args or **kwargs
+                    if pline[0] == '{' and pline[-1] == '}'\
+                            and type(eval(pline)) is dict:
+                        _args = pline
+                    else:
+                        _args = pline.replace(',', '')
+            line = ' '.join([_cmd, _cls, _id, _args])
+
+        except Exception:
+            pass
+        finally:
+            return line
+
+    def postcmd(self, stop, line):
+        """Prints if isatty is false"""
+        if not sys.__stdin__.isatty():
+            print('(hbnb) ', end='')
+        return stop
+
+    def do_quit(self, command):
+        """ Method to exit the HBNB console"""
+        exit()
+
+    def help_quit(self):
+        """ Prints the help documentation for quit  """
+        print("Exits the program with formatting\n")
 
     def do_EOF(self, arg):
-        """Exit the program on EOF."""
-        print("")
-        return True
+        """ Handles EOF to exit program """
+        print()
+        exit()
+
+    def help_EOF(self):
+        """ Prints the help documentation for EOF """
+        print("Exits the program without formatting\n")
 
     def emptyline(self):
-        """Do nothing on an empty line."""
+        """ Overrides the emptyline method of the CMD module """
         pass
 
-    def do_create(self, arg):
-        """Create a new instance of a class."""
-        args = shlex.split(arg)
-
-        if len(args) == 0:
+    def do_create(self, args):
+        """ Creates an object of any class with the given parameters """
+        if not args:
             print("** class name missing **")
             return
-
-        if args[0] not in self.classes:
+        tokens = args.split()
+        class_name = tokens[0]
+        if class_name not in HBNBCommand.classes:
             print("** class doesn't exist **")
             return
-
-        new_instance = self.classes[args[0]]()
+        kwargs = {}
+        for param in tokens[1:]:
+            if '=' not in param:
+                continue
+            key, value = param.split('=', 1)
+            if not key:
+                continue
+            if value.startswith('"') and value.endswith('"') and \
+                    len(value) >= 2:
+                inner = value[1:-1]
+                if re.search(r'(?<!\\)"', inner):
+                    continue
+                value = inner.replace('\\"', '"').replace('_', ' ')
+            elif '.' in value:
+                try:
+                    value = float(value)
+                except ValueError:
+                    continue
+            else:
+                try:
+                    value = int(value)
+                except ValueError:
+                    continue
+            kwargs[key] = value
+        new_instance = HBNBCommand.classes[class_name](**kwargs)
         new_instance.save()
         print(new_instance.id)
 
-    def do_show(self, arg):
-        """Show the string representation of an instance."""
-        args = shlex.split(arg)
+    def help_create(self):
+        """ Help information for the create method """
+        print("Creates a class of any type")
+        print("[Usage]: create <className> <param 1> <param 2> ...\n")
 
-        if len(args) == 0:
+    def do_show(self, args):
+        """ Method to show an individual object """
+        new = args.partition(" ")
+        c_name = new[0]
+        c_id = new[2]
+
+        # guard against trailing args
+        if c_id and ' ' in c_id:
+            c_id = c_id.partition(' ')[0]
+
+        if not c_name:
             print("** class name missing **")
             return
 
-        if args[0] not in self.classes:
+        if c_name not in HBNBCommand.classes:
             print("** class doesn't exist **")
             return
 
-        if len(args) < 2:
+        if not c_id:
             print("** instance id missing **")
             return
 
-        key = "{}.{}".format(args[0], args[1])
-        objects = storage.all()
-
-        if key not in objects:
+        key = c_name + "." + c_id
+        try:
+            print(storage.all()[key])
+        except KeyError:
             print("** no instance found **")
-            return
 
-        print(objects[key])
+    def help_show(self):
+        """ Help information for the show command """
+        print("Shows an individual instance of a class")
+        print("[Usage]: show <className> <objectId>\n")
 
-    def do_destroy(self, arg):
-        """Delete an instance."""
-        args = shlex.split(arg)
+    def do_destroy(self, args):
+        """ Destroys a specified object """
+        new = args.partition(" ")
+        c_name = new[0]
+        c_id = new[2]
+        if c_id and ' ' in c_id:
+            c_id = c_id.partition(' ')[0]
 
-        if len(args) == 0:
+        if not c_name:
             print("** class name missing **")
             return
 
-        if args[0] not in self.classes:
+        if c_name not in HBNBCommand.classes:
             print("** class doesn't exist **")
             return
 
-        if len(args) < 2:
+        if not c_id:
             print("** instance id missing **")
             return
 
-        key = "{}.{}".format(args[0], args[1])
-        objects = storage.all()
+        key = c_name + "." + c_id
 
-        if key not in objects:
+        try:
+            storage.delete(storage.all()[key])
+            storage.save()
+        except KeyError:
             print("** no instance found **")
-            return
 
-        del objects[key]
-        storage.save()
+    def help_destroy(self):
+        """ Help information for the destroy command """
+        print("Destroys an individual instance of a class")
+        print("[Usage]: destroy <className> <objectId>\n")
 
-    def do_all(self, arg):
-        """Print all instances or instances of a specific class."""
-        args = shlex.split(arg)
-        objects = storage.all()
+    def do_all(self, args):
+        """ Shows all objects, or all objects of a class """
+        print_list = []
+        if args:
+            class_name = args.split(' ')[0]
+            if class_name not in HBNBCommand.classes:
+                print("** class doesn't exist **")
+                return
+            objs = storage.all(HBNBCommand.classes[class_name])
+        else:
+            objs = storage.all()
+        for obj in objs.values():
+            print_list.append(str(obj))
+        print('[' + ', '.join(print_list) + ']')
 
-        if len(args) > 0 and args[0] not in self.classes:
-            print("** class doesn't exist **")
-            return
+    def help_all(self):
+        """ Help information for the all command """
+        print("Shows all objects, or all of a class")
+        print("[Usage]: all <className>\n")
 
-        result = []
+    def do_count(self, args):
+        """Count current number of class instances"""
+        count = 0
+        for k in storage.all():
+            if args == k.split('.')[0]:
+                count += 1
+        print(count)
 
-        for key, obj in objects.items():
-            if len(args) == 0 or obj.__class__.__name__ == args[0]:
-                result.append(str(obj))
+    def help_count(self):
+        """ """
+        print("Usage: count <class_name>")
 
-        print(result)
+    def do_update(self, args):
+        """ Updates a certain object with new info """
+        c_name = c_id = att_name = att_val = kwargs = ''
 
-    def do_update(self, arg):
-        """Update an instance by adding or changing an attribute."""
-        args = shlex.split(arg)
-
-        if len(args) == 0:
+        # isolate cls from id/args, ex: (<cls>, delim, <id/args>)
+        args = args.partition(" ")
+        if args[0]:
+            c_name = args[0]
+        else:  # class name not present
             print("** class name missing **")
             return
-
-        if args[0] not in self.classes:
+        if c_name not in HBNBCommand.classes:  # class name invalid
             print("** class doesn't exist **")
             return
 
-        if len(args) < 2:
+        # isolate id from args
+        args = args[2].partition(" ")
+        if args[0]:
+            c_id = args[0]
+        else:  # id not present
             print("** instance id missing **")
             return
 
-        key = "{}.{}".format(args[0], args[1])
-        objects = storage.all()
+        # generate key from class and id
+        key = c_name + "." + c_id
 
-        if key not in objects:
+        # determine if key is present
+        if key not in storage.all():
             print("** no instance found **")
             return
 
-        if len(args) < 3:
-            print("** attribute name missing **")
-            return
+        # first determine if kwargs or args
+        if '{' in args[2] and '}' in args[2] and type(eval(args[2])) is dict:
+            kwargs = eval(args[2])
+            args = []  # reformat kwargs into list, ex: [<name>, <value>, ...]
+            for k, v in kwargs.items():
+                args.append(k)
+                args.append(v)
+        else:  # isolate args
+            args = args[2]
+            if args and args[0] == '\"':  # check for quoted arg
+                second_quote = args.find('\"', 1)
+                att_name = args[1:second_quote]
+                args = args[second_quote + 1:]
 
-        if len(args) < 4:
-            print("** value missing **")
-            return
+            args = args.partition(' ')
 
-        obj = objects[key]
-        attribute = args[2]
-        value = args[3]
+            # if att_name was not quoted arg
+            if not att_name and args[0] != ' ':
+                att_name = args[0]
+            # check for quoted val arg
+            if args[2] and args[2][0] == '\"':
+                att_val = args[2][1:args[2].find('\"', 1)]
 
-        if hasattr(obj, attribute):
-            current_value = getattr(obj, attribute)
+            # if att_val was not quoted arg
+            if not att_val and args[2]:
+                att_val = args[2].partition(' ')[0]
 
-            if isinstance(current_value, int):
-                value = int(value)
-            elif isinstance(current_value, float):
-                value = float(value)
+            args = [att_name, att_val]
 
-        setattr(obj, attribute, value)
-        obj.save()
+        # retrieve the object to update
+        obj = storage.all()[key]
+
+        # iterate through attr names and values
+        for i, att_name in enumerate(args):
+            # block only runs on even iterations
+            if (i % 2 == 0):
+                att_val = args[i + 1]  # following item is value
+                if not att_name:  # check for att_name
+                    print("** attribute name missing **")
+                    return
+                if not att_val:  # check for att_value
+                    print("** value missing **")
+                    return
+                # type cast as necessary
+                if att_name in HBNBCommand.types:
+                    att_val = HBNBCommand.types[att_name](att_val)
+
+                # update the object with name, value pair
+                setattr(obj, att_name, att_val)
+
+        obj.save()  # save updates
+
+    def help_update(self):
+        """ Help information for the update class """
+        print("Updates an object with new information")
+        print("Usage: update <className> <id> <attName> <attVal>\n")
 
 
 if __name__ == "__main__":
