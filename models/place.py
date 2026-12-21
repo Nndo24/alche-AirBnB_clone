@@ -1,9 +1,16 @@
 #!/usr/bin/python3
 """This module defines the Place class"""
 from os import getenv
-from sqlalchemy import Column, String, Integer, Float, ForeignKey
+from sqlalchemy import Column, String, Integer, Float, ForeignKey, Table
 from sqlalchemy.orm import relationship
 from models.base_model import BaseModel, Base
+
+place_amenity = Table(
+    'place_amenity', Base.metadata,
+    Column('place_id', String(60), ForeignKey('places.id'),
+           primary_key=True, nullable=False),
+    Column('amenity_id', String(60), ForeignKey('amenities.id'),
+           primary_key=True, nullable=False))
 
 
 class Place(BaseModel, Base):
@@ -23,7 +30,12 @@ class Place(BaseModel, Base):
     if getenv('HBNB_TYPE_STORAGE') == 'db':
         reviews = relationship('Review', backref='place',
                                cascade='all, delete')
+        amenities = relationship('Amenity', secondary=place_amenity,
+                                 back_populates='place_amenities',
+                                 viewonly=False)
     else:
+        amenity_ids = []
+
         @property
         def reviews(self):
             """Returns the list of Review instances linked to this Place"""
@@ -31,3 +43,18 @@ class Place(BaseModel, Base):
             from models.review import Review
             return [review for review in storage.all(Review).values()
                     if review.place_id == self.id]
+
+        @property
+        def amenities(self):
+            """Returns the list of Amenity instances linked to this Place"""
+            from models import storage
+            from models.amenity import Amenity
+            return [amenity for amenity in storage.all(Amenity).values()
+                    if amenity.id in self.amenity_ids]
+
+        @amenities.setter
+        def amenities(self, obj):
+            """Adds an Amenity id to amenity_ids, ignores anything else"""
+            from models.amenity import Amenity
+            if isinstance(obj, Amenity):
+                self.amenity_ids = self.amenity_ids + [obj.id]
