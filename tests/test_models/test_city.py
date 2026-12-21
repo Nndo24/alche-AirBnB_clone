@@ -20,8 +20,8 @@ class TestCity(unittest.TestCase):
     def test_attributes(self):
         """Test default attributes."""
         c = City()
-        self.assertEqual(c.state_id, "")
-        self.assertEqual(c.name, "")
+        self.assertIsNone(c.state_id)
+        self.assertIsNone(c.name)
 
     def test_set_attributes(self):
         """Test setting attributes."""

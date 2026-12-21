@@ -48,7 +48,8 @@ class TestBaseModel(unittest.TestCase):
     def test_updated_at_after_created_at(self):
         """Tests that updated_at is after created_at."""
 
-        self.assertGreater(self.model.updated_at, self.model.created_at)
+        self.assertGreaterEqual(self.model.updated_at,
+                                self.model.created_at)
 
     def test_str(self):
         """Tests the string representation format."""

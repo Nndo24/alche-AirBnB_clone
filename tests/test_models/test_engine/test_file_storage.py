@@ -12,6 +12,9 @@ from models.base_model import BaseModel
 from models.state import State
 from models.engine.file_storage import FileStorage
 
+
+@unittest.skipIf(os.getenv("HBNB_TYPE_STORAGE") == "db",
+                 "FileStorage tests only apply to file storage")
 class TestFileStorage(unittest.TestCase):
 
     """Tests for the FileStorage class."""
@@ -41,6 +44,7 @@ class TestFileStorage(unittest.TestCase):
         """Tests that new() stores an object."""
 
         obj = BaseModel()
+        storage.new(obj)
         key = "{}.{}".format(obj.__class__.__name__, obj.id)
 
         self.assertIn(key, storage.all())
@@ -121,6 +125,7 @@ class TestFileStorage(unittest.TestCase):
         """Tests that saved data contains the class name."""
 
         obj = BaseModel()
+        storage.new(obj)
         storage.save()
 
         with open("file.json", "r", encoding="utf-8") as f:
@@ -135,6 +140,7 @@ class TestFileStorage(unittest.TestCase):
 
         obj = BaseModel()
         obj.name = "Test_Name"
+        storage.new(obj)
         storage.save()
 
         with open("file.json", "r", encoding="utf-8") as f:
@@ -149,6 +155,8 @@ class TestFileStorage(unittest.TestCase):
 
         obj1 = BaseModel()
         obj2 = BaseModel()
+        storage.new(obj1)
+        storage.new(obj2)
 
         storage.save()
 
@@ -164,6 +172,8 @@ class TestFileStorage(unittest.TestCase):
 
         obj1 = BaseModel()
         obj2 = BaseModel()
+        storage.new(obj1)
+        storage.new(obj2)
 
         storage.save()
 
@@ -190,6 +200,7 @@ class TestFileStorage(unittest.TestCase):
         storage.delete(obj)
         self.assertNotIn(key, storage.all())
         storage.delete(None)
+
 
 if __name__ == "__main__":
     unittest.main()

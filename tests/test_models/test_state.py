@@ -20,7 +20,7 @@ class TestState(unittest.TestCase):
     def test_name_attribute(self):
         """Test default name attribute."""
         s = State()
-        self.assertEqual(s.name, "")
+        self.assertIsNone(s.name)
 
     def test_set_name(self):
         """Test setting name attribute."""

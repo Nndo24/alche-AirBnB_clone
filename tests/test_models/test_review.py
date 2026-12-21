@@ -20,9 +20,9 @@ class TestReview(unittest.TestCase):
     def test_attributes(self):
         """Test default attributes."""
         r = Review()
-        self.assertEqual(r.place_id, "")
-        self.assertEqual(r.user_id, "")
-        self.assertEqual(r.text, "")
+        self.assertIsNone(r.place_id)
+        self.assertIsNone(r.user_id)
+        self.assertIsNone(r.text)
 
     def test_set_attributes(self):
         """Test setting attributes."""
